@@ -23,6 +23,7 @@ import (
 
 func ValidateGitHubWebhook(secret string) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		if secret == "" { c.AbortWithStatus(http.StatusServiceUnavailable); return }
 		// da um parser no header de assinatura
 		// formato de encripação do gitHub: "sha256=abc123def456..."
 		signature := c.GetHeader("X-Hub-Signature-256")

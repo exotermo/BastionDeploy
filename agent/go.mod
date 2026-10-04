@@ -1,5 +1,9 @@
 module exodeploy/agent
 
+require exodeploy v0.0.0
+
+replace exodeploy => ../api
+
 go 1.25.8
 
 require (

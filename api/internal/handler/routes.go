@@ -1,14 +1,15 @@
 package handler
 
 import (
+	"exodeploy/internal/actionrequest"
 	"exodeploy/internal/domain"
+	"exodeploy/internal/repository"
 	"exodeploy/pkg/middleware"
 
 	"github.com/gin-gonic/gin"
-	"github.com/redis/go-redis/v9"
 )
 
-func RegisterRoutes(r *gin.Engine, webhookSecret string, deployRepo domain.DeployRepository, rdb *redis.Client) {
+func RegisterRoutes(r *gin.Engine, webhookSecret string, deployRepo domain.DeployRepository, intents repository.IntentRepository, prelo actionrequest.Client, policy IntakePolicy) {
 	r.GET("/", func(c *gin.Context) {
 		c.JSON(200, gin.H{"service": "BastionDeploy API", "version": "1.0.0"})
 	})
@@ -30,11 +31,10 @@ func RegisterRoutes(r *gin.Engine, webhookSecret string, deployRepo domain.Deplo
 				deploy.GET("/status/:app", NewStatusHandler(deployRepo))
 			}
 
-			// Webhook: protegido por HMAC (checagem GitHub), não por API Key
-			v1.POST("/deploy/webhook",
-				middleware.ValidateGitHubWebhook(webhookSecret),
-				NewWebhookHandler(deployRepo, rdb),
-			)
+			// Old push webhook is disabled: a push is an intent, never permission.
+			v1.POST("/deploy/webhook", func(c *gin.Context) { c.JSON(410, gin.H{"error": "use signed /deploy/intents"}) })
+			v1.POST("/deploy/intents", middleware.ValidateGitHubWebhook(webhookSecret),
+				(Intake{Store: intents, Prelo: prelo, Policy: policy}).Handle)
 		}
 	}
 }

@@ -38,7 +38,7 @@ type DeployOptions struct {
 }
 
 // Deploy clona o repo, builda, sobe o container e (opcionalmente) configura Nginx+SSL
-func (r *DockerRunner) Deploy(ctx context.Context, appName, repoURL, branch string, opts *DeployOptions) error {
+func (r *DockerRunner) Deploy(ctx context.Context, appName, repoURL, commitSHA string, opts *DeployOptions) error {
 	// 0. Sanitize app name (previne path traversal + nomes reservados)
 	if !validAppName.MatchString(appName) {
 		return fmt.Errorf("nome do app inválido: %s (apenas alfanumérico, ponto, hífen, underscore)", appName)
@@ -54,15 +54,20 @@ func (r *DockerRunner) Deploy(ctx context.Context, appName, repoURL, branch stri
 		opts.ContainerPort = 8080
 	}
 
-	workDir := filepath.Join("/tmp/bastiondeploy", appName)
-
-	// 1. Limpa diretório anterior se existir
-	os.RemoveAll(workDir)
-
-	// 2. Clona o repositório
-	log.Printf("📥 Clonando %s (branch: %s)", repoURL, branch)
-	if err := run(ctx, "git", "clone", "--depth=1", "--branch", branch, repoURL, workDir); err != nil {
-		return fmt.Errorf("git clone falhou: %w", err)
+	// Busca e verifica o objeto imutável aprovado. A branch pode avançar.
+	if !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(commitSHA) {
+		return fmt.Errorf("SHA inválido")
+	}
+	if !strings.HasPrefix(repoURL, "https://github.com/") || !strings.HasSuffix(repoURL, ".git") {
+		return fmt.Errorf("repositório não permitido")
+	}
+	workDir, err := os.MkdirTemp("", "bastiondeploy-"+appName+"-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(workDir)
+	if err := checkoutExact(ctx, workDir, repoURL, commitSHA); err != nil {
+		return err
 	}
 
 	// 3. Gera Dockerfile automático se não existir
@@ -97,6 +102,29 @@ func (r *DockerRunner) Deploy(ctx context.Context, appName, repoURL, branch stri
 		return fmt.Errorf("docker run falhou: %w", err)
 	}
 
+	return nil
+}
+
+func checkoutExact(ctx context.Context, workDir, repoURL, commitSHA string) error {
+	if err := run(ctx, "git", "-C", workDir, "init"); err != nil {
+		return err
+	}
+	if err := run(ctx, "git", "-C", workDir, "remote", "add", "origin", repoURL); err != nil {
+		return err
+	}
+	if err := run(ctx, "git", "-C", workDir, "fetch", "--depth=1", "origin", commitSHA); err != nil {
+		return fmt.Errorf("SHA aprovado não encontrado: %w", err)
+	}
+	if err := run(ctx, "git", "-C", workDir, "checkout", "--detach", "FETCH_HEAD"); err != nil {
+		return err
+	}
+	head, err := exec.CommandContext(ctx, "git", "-C", workDir, "rev-parse", "HEAD").Output()
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(string(head)) != commitSHA {
+		return fmt.Errorf("HEAD difere do SHA aprovado")
+	}
 	return nil
 }
 

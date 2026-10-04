@@ -10,6 +10,7 @@ import (
 	_ "github.com/lib/pq"
 	"github.com/redis/go-redis/v9"
 
+	"exodeploy/internal/actionrequest"
 	"exodeploy/internal/handler"
 	"exodeploy/internal/repository"
 	"exodeploy/pkg/config"
@@ -45,6 +46,10 @@ func main() {
 	log.Println("✅ Redis conectado")
 
 	deployRepo := repository.NewPostgresDeployRepository(db)
+	prelo, err := actionrequest.NewHTTPClient(cfg.PreloURL, cfg.PreloAPIKey)
+	if err != nil {
+		log.Fatal("Prelo action-request client configuration invalid: ", err)
+	}
 
 	gin.SetMode(cfg.GinMode)
 	r := gin.New()
@@ -57,7 +62,9 @@ func main() {
 		log.Fatal("Erro ao configurar proxies:", err)
 	}
 
-	handler.RegisterRoutes(r, cfg.GitHubWebhookSecret, deployRepo, rdb)
+	handler.RegisterRoutes(r, cfg.GitHubWebhookSecret, deployRepo, repository.IntentRepository{DB: db}, prelo,
+		handler.IntakePolicy{ProjectID: cfg.PreloProjectID, Repository: cfg.AllowedRepository,
+			Environment: cfg.DeployEnvironment, Target: cfg.DeployTarget, App: cfg.DeployApp})
 
 	log.Printf("🚀 ExoDeploy API rodando na porta %s", cfg.Port)
 	if err := r.Run(":" + cfg.Port); err != nil {

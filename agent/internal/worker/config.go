@@ -7,6 +7,12 @@ import (
 )
 
 type Config struct {
+	PreloURL          string
+	PreloAPIKey       string
+	AllowedRepository string
+	DeployEnvironment string
+	DeployTarget      string
+	DeployApp         string
 	// Redis
 	RedisAddr     string
 	RedisPassword string
@@ -27,7 +33,7 @@ type Config struct {
 
 	// Cloudflare Tunnel
 	CloudflareTunnelToken string
-	UseTunnelMode        bool
+	UseTunnelMode         bool
 
 	// InstallDir — caminho do Agent para gerar scripts
 	InstallDir string
@@ -35,19 +41,25 @@ type Config struct {
 
 func LoadConfig() *Config {
 	return &Config{
-		RedisAddr:         getEnv("REDIS_ADDR", "localhost:6379"),
-		RedisPassword:     getEnv("REDIS_PASSWORD", ""),
-		DBHost:            getEnv("DB_HOST", "localhost"),
-		DBPort:            getEnv("DB_PORT", "5432"),
-		DBUser:            getEnv("DB_USER", "exodeploy"),
-		DBPassword:        getEnv("DB_PASSWORD", ""),
-		DBName:            getEnv("DB_NAME", "exodeploy"),
-		DBSSLMode:         getEnv("DB_SSLMODE", "disable"),
-		DiscordWebhookURL: getEnv("DISCORD_WEBHOOK_URL", ""),
-		CertbotEmail:           getEnv("CERTBOT_EMAIL", ""),
-		CloudflareTunnelToken:  getEnv("CLOUDFLARE_TUNNEL_TOKEN", ""),
-		UseTunnelMode:          getEnv("USE_TUNNEL_MODE", "false") == "true",
-		InstallDir:             detectInstallDir(),
+		PreloURL:              getEnv("PRELO_BASE_URL", ""),
+		PreloAPIKey:           getEnv("PRELO_API_KEY", ""),
+		AllowedRepository:     getEnv("BASTION_ALLOWED_REPOSITORY", ""),
+		DeployEnvironment:     getEnv("BASTION_ENVIRONMENT", ""),
+		DeployTarget:          getEnv("BASTION_TARGET", ""),
+		DeployApp:             getEnv("BASTION_APP", ""),
+		RedisAddr:             getEnv("REDIS_ADDR", "localhost:6379"),
+		RedisPassword:         getEnv("REDIS_PASSWORD", ""),
+		DBHost:                getEnv("DB_HOST", "localhost"),
+		DBPort:                getEnv("DB_PORT", "5432"),
+		DBUser:                getEnv("DB_USER", "exodeploy"),
+		DBPassword:            getEnv("DB_PASSWORD", ""),
+		DBName:                getEnv("DB_NAME", "exodeploy"),
+		DBSSLMode:             getEnv("DB_SSLMODE", "disable"),
+		DiscordWebhookURL:     getEnv("DISCORD_WEBHOOK_URL", ""),
+		CertbotEmail:          getEnv("CERTBOT_EMAIL", ""),
+		CloudflareTunnelToken: getEnv("CLOUDFLARE_TUNNEL_TOKEN", ""),
+		UseTunnelMode:         getEnv("USE_TUNNEL_MODE", "false") == "true",
+		InstallDir:            detectInstallDir(),
 	}
 }
 

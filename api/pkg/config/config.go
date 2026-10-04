@@ -18,6 +18,13 @@ type Config struct {
 	TrustedProxies      []string // whitelist Cloudflare
 	GitHubWebhookSecret string
 	APIKey              string // X-API-Key — protege os endpoints da API
+	PreloURL            string
+	PreloAPIKey         string
+	PreloProjectID      string
+	AllowedRepository   string
+	DeployEnvironment   string
+	DeployTarget        string
+	DeployApp           string
 	// Banco de dados
 	DBHost     string
 	DBPort     string
@@ -54,6 +61,13 @@ func Load() *Config {
 
 		GitHubWebhookSecret: secret,
 		APIKey:              strings.TrimSpace(os.Getenv("API_KEY")),
+		PreloURL:            strings.TrimSpace(os.Getenv("PRELO_BASE_URL")),
+		PreloAPIKey:         strings.TrimSpace(os.Getenv("PRELO_API_KEY")),
+		PreloProjectID:      strings.TrimSpace(os.Getenv("PRELO_PROJECT_ID")),
+		AllowedRepository:   strings.TrimSpace(os.Getenv("BASTION_ALLOWED_REPOSITORY")),
+		DeployEnvironment:   strings.TrimSpace(os.Getenv("BASTION_ENVIRONMENT")),
+		DeployTarget:        strings.TrimSpace(os.Getenv("BASTION_TARGET")),
+		DeployApp:           strings.TrimSpace(os.Getenv("BASTION_APP")),
 
 		// Banco de dados -> postgres 15
 		DBHost:     getEnvOrDefault("DB_HOST", "localhost"),
